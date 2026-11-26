@@ -2,7 +2,7 @@
 //
 //////////////////////////////////////////////////////////////////////
 #include <fstream>
-#include "Mundo.h"
+#include "MundoCliente.h"
 #include "glut.h"
 
 #include <stdlib.h>
@@ -27,26 +27,49 @@
 
 CMundo::CMundo()
 {
+	//FIFO
 	fd = -1;
 	
-	datos = NULL; //
+	//MEMORIA COMPARTIDA BOT	
+	datos = NULL; //Siempre inicializas el puntero datos 
+	
+	//FIFO_2 servidor-ciente
+	fd_2 = -1;
+	
+	//FIFO_3 servidor-ciente
+	fd_3 = -1;	
 	
 	Init();
 }
 
 CMundo::~CMundo()
 {
-	// Cerrar la FIFO
-	if (fd != -1)
-	{
-	close(fd);
-	}
+//	// Cerrar la FIFO
+//	if (fd != -1)
+//	{
+//	close(fd);
+//	}
 	
 	// Liberar la memoria compartida de la comunicacion con BOT
 	if (datos != NULL)
 	{
 	munmap(datos, sizeof(DatosMemCompartida));//deshaces la proyeccion
 	}
+	
+	//Cerrar la FIFO_2 servidor-ciente
+	if (fd_2 != -1)
+	{
+		close(fd_2);
+		//unlink("tuberia_2");
+	}
+	
+	//Cerrar la FIFO_3 cliente-servidor
+	if (fd_3 != -1)
+	{
+		close(fd_3);
+		//unlink("tuberia_3");
+	}	
+	
 }
 
 void CMundo::InitGL()
@@ -124,7 +147,7 @@ void CMundo::OnDraw()
 	int i;
 	for(i=0;i<paredes.size();i++)
 		paredes[i].Dibuja();
-
+		
 	fondo_izq.Dibuja();
 	fondo_dcho.Dibuja();
 	jugador1.Dibuja();
@@ -142,81 +165,12 @@ void CMundo::OnDraw()
 
 void CMundo::OnTimer(int value)
 {	
-//la nueva posicion sera despues del tiempo del ontimer 0,025 s 
-//porque estoy regenerando y recalculando todo por medio de ese tiempo
-	jugador1.Mueve(0.016f);
-	jugador2.Mueve(0.016f);
-	esfera.Mueve(0.016f);
-	int i;
-	for(i=0;i<paredes.size();i++)
-	{
-		paredes[i].Rebota(esfera);
-		paredes[i].Rebota(jugador1);
-		paredes[i].Rebota(jugador2);
-	}
-
-	//Rebote con las raquetas
-	jugador1.Rebota(esfera);
-	jugador2.Rebota(esfera);
+//Yo no actualizo movimientos en mundocliente  o realizo interacciones ahora todo sera gestionado del lado del servidor
+//atraves del fifo 2
 	
-	//mensaje al marca punto
-	char mensaje[100];
-	
-	//Si rebota con la pared izquierda es punto para jugador 2
-	if(fondo_izq.Rebota(esfera))
-	{
-		esfera.centro.x=0;
-		esfera.centro.y=rand()/(float)RAND_MAX;
-		esfera.velocidad.x=2+2*rand()/(float)RAND_MAX;
-		esfera.velocidad.y=2+2*rand()/(float)RAND_MAX;
-		puntos2++;
-		
-	// Enviar el mensaje al logger
-	sprintf(mensaje,"Jugador 2 marca 1 punto, lleva un total de %d puntos.\n",puntos2);
-	write(fd, mensaje, strlen(mensaje));	
-	
-	// Cerrar la FIFO si el jugador 2 alcanza 3 puntos
-		if (puntos2 >= 3)
-		{
-			if (fd != -1)
-			{
-				close(fd);
-				fd =-1;
-			}
-			exit(0);
-	    		
-	    	}
-	
-	}
-	
-	//Si rebota con la pared derecha es punto para jugador 1
-	if(fondo_dcho.Rebota(esfera))
-	{
-		esfera.centro.x=0;
-		esfera.centro.y=rand()/(float)RAND_MAX;
-		esfera.velocidad.x=-2-2*rand()/(float)RAND_MAX;
-		esfera.velocidad.y=-2-2*rand()/(float)RAND_MAX;
-		puntos1++;
-		
-	// Enviar el mensaje al logger
-	sprintf(mensaje,"Jugador 1 marca 1 punto, lleva un total de %d puntos.\n",puntos1);
-	write(fd, mensaje, strlen(mensaje));	
-	
-	// Cerrar la FIFO si el jugador 1 alcanza 3 puntos
-		if (puntos1 >= 3)
-		{
-			if (fd != -1)
-			{
-				close(fd);
-				fd =-1;
-			}
-	    		exit(0);
-	    	}
-			
-	}
-	
-	////////////Comunicacion con BOT////////////////////////////
+//############################# Comunicacion con BOT ####################################
 	// Actualizar los datos que observará el robot
+	// porque necesito saber el estado actual para poder actuar en funcion subir o bajar
 	datos->esfera = esfera;
 	datos->raqueta1 = jugador1;
 
@@ -231,45 +185,79 @@ void CMundo::OnTimer(int value)
 		//jugador2.velocidad.y = -4;
 		OnKeyboardDown(0, 0, -1);
 	}
-	//else
-	//{
-	//	jugador2.velocidad.y = 0;
-	//}
-	
+
+//############################# READ FIFO 2 - RECIBIR COORDENADAS DE RAQUETAS Y ESFERAS ######################################
+	char cad_2[200];
+	int n = read(fd_2, cad_2, sizeof(cad_2)-1);
+	sscanf(cad_2,"%f %f %f %f %f %f %f %f %f %f %d %d", &esfera.centro.x,&esfera.centro.y,
+	&jugador1.x1,&jugador1.y1,&jugador1.x2,&jugador1.y2,
+	&jugador2.x1,&jugador2.y1,&jugador2.x2,&jugador2.y2, &puntos1, &puntos2);
+
 
 }
 
 void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 {
+	
+	char cad_3[200]; //buffer FIFO3
+	
 	//printf("Tecla pulsada: %c\n", key);
 	switch(key)
 	{
-//	case 'a':jugador1.velocidad.x=-1;break;
-//	case 'd':jugador1.velocidad.x=1;break;
-//Con el teclado le cambio la velocidad si quiero lo puedo hacer mas rapido o lento
-	case 's':jugador1.velocidad.y=-4;break;
-	case 'w':jugador1.velocidad.y=4;break;
-	case 'l':jugador2.velocidad.y=-4;break;
-	case 'o':jugador2.velocidad.y=4;break;
-   	//default:
-        // Código si ningún caso coincide (opcional)
-	//jugador1.velocidad.y=0;
-	//jugador2.velocidad.y=0;
-	//break;
+	//jugador
+	//Con el teclado le cambio la velocidad si quiero lo puedo hacer mas rapido o lento
+	case 's':jugador1.velocidad.y=-4;
+		sprintf(cad_3,"%c" , key); //FIFO3 
+		write(fd_3, cad_3, strlen(cad_3)); //FIFO3
+		
+		//	close(fd_3);
+		//	unlink("tuberia_3");
+
+		break;
+		
+	case 'w':jugador1.velocidad.y=4;
+		sprintf(cad_3,"%c" , key); //FIFO3 
+		write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
+		
+		//	close(fd_3);
+		//	unlink("tuberia_3");
+		
+		break;
+		
+	case 'l':jugador2.velocidad.y=-4;
+		sprintf(cad_3,"%c" , key); //FIFO3 
+		write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
+		
+		//	close(fd_3);
+		//	unlink("tuberia_3");
+		
+		break;
+		
+	case 'o':jugador2.velocidad.y=4;
+		sprintf(cad_3,"%c" , key); //FIFO3 
+		write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
+		
+		//	close(fd_3);
+		//	unlink("tuberia_3");
+		
+		break;
 	}
-	//printf("Velocidad jugador 1: %f\n", jugador1.velocidad.y);
-    	//printf("Velocidad jugador 2: %f\n", jugador2.velocidad.y);
-    	//if (std::cin.rdbuf()->in_avail() == 0) {
-    	//jugador1.velocidad.y=0;
-	//jugador2.velocidad.y=0;
-    	//}
-    	
-    	if (y==-1){
-    		jugador2.velocidad.y=-4;
-    		}
-    	else if (y==1){
-    		jugador2.velocidad.y=4;
-    		}
+	//bot	
+    	if (y == 1){
+    		unsigned char caracter_test_1='t';
+		jugador2.velocidad.y=-4;
+		sprintf(cad_3,"%c" , caracter_test_1); //FIFO3 
+		write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
+		//printf(cad_3,"%c" , caracter_test_1);
+	}
+    		
+    	if (y ==-1){
+    		unsigned char caracter_test_1='u';
+		jugador2.velocidad.y=4;
+		sprintf(cad_3,"%c" , caracter_test_1); //FIFO3 
+		write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
+		//printf(cad_3,"%c" , caracter_test_1);
+	}
 }
 
 void CMundo::Init()
@@ -302,19 +290,10 @@ void CMundo::Init()
 	jugador2.g=0;
 	jugador2.x1=6;jugador2.y1=-1;
 	jugador2.x2=6;jugador2.y2=1;
-	
-	// Abrir la FIFO en modo escritura
-	fd = open("tuberia", O_WRONLY);
-
-	if (fd == -1)
-	{
-	perror("Error al abrir la FIFO");
-	exit(1);
-	}
-	
-	///////////Memoria compartida o proyectada para bot//////////////
-	
+		
+//############################# COMUNICACION CON BOT - PROYECCION DE MEMORIA O MEMORIA COMPARTIDA ######################################		
 	// Crear el fichero de memoria compartida
+	// importante guarda el nombre de memoria.dat porque bot utilizara el mismo archivo
 	int fdMem = open("memoria.dat", O_RDWR | O_CREAT, 0666);
 
 	if (fdMem == -1)
@@ -323,7 +302,7 @@ void CMundo::Init()
 		exit(1);
 	}
 
-	// Establecer el tamaño del fichero
+	// Establecer el tamaño del fichero segun los datos que voy a compartir
 	// ftruncate devuelve el tamaño en bytes que ocupa la estructura DatosMemCompartida.h
 	if (ftruncate(fdMem, sizeof(DatosMemCompartida)) == -1)
 	{
@@ -347,10 +326,42 @@ void CMundo::Init()
 	// Cerrar el descriptor del fichero
 	close(fdMem);
 
+	// Accedo a los datos compartidos y los modifico
 	// Inicializar los datos compartidos
 	datos->esfera = esfera;
 	datos->raqueta1 = jugador1;
 	datos->accion = 0;
+	
+	
+//############################# OPEN FIFO 2 MODO LECTURA - RECEPCION COORDENADAS DE ESFERA Y JUGADORES ######################################
+	fd_2 = open("tuberia_2", O_RDONLY);
+
+	if (fd_2 == -1)
+	{
+	perror("Error al abrir la FIFO_2");
+	exit(1);
+	}
+	
+//############################# CREACION FIFO 3 MODO ESCRITURA - ENVIO DE TECLAS PULSADAS POR JUGADOR O BOT######################################	
+	char buffer_3[1024];
+
+	// borrar FIFO 3 por si existiera previamente
+	unlink("tuberia_3");
+
+	/* crear el FIFO 3 */
+	if (mkfifo("tuberia_3", 0666)<0) {
+	perror("No puede crearse el FIFO_3");
+	exit(1);
+	}
+
+	/* Abrir el FIFO 3 */
+	fd_3 = open("tuberia_3", O_WRONLY);
+
+	if (fd_3 < 0) {
+	perror("No puede abrirse el FIFO_3");
+	unlink("tuberia_3");
+	exit(1);
+	}
 	
 	
 }

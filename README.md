@@ -23,6 +23,8 @@ Implementacion del juego del pang, mejorandolo en cada practica, añadiendo nuev
 -Se añade dinamica entre objetos del escenario en concreto rebote raqueta pelota
 -Se crea un logger que registre los puntos y se cierra el programa cuando se algun jugador llega a los tres puntos
 -Se crea un nuevo proceso para un bot, que utiliza memoria compartida para pasarle posicion de esfera y jugador 1 y      la accion de subir o bajar (1,-1)
+-Se divide el juego en servidor cliente y se ejecuta en una misma maquina. Se crea dos fifos nuevos y ademas un hilo
+fifo 2 (envio coordenadas) de servidor a cliente y fifo 3(repecion de teclas pulsadas) de cliente a servidor y hilo es para la recepcion del fifo 3 en el servidor
 
 ## 📁 Estructura del proyecto
 

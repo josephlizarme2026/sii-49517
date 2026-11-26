@@ -3,7 +3,7 @@
 //////////////////////////////////////////////////////////////////////
 
 #ifndef RAQUETA_H
-#define RAQUETA_H
+#define RAQUETA_H //ifndef es lo mismo que #progma once
 
 #include "Plano.h"
 #include "Vector2D.h"

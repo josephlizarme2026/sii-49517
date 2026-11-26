@@ -42,7 +42,7 @@ int main(int argc,char* argv[])
 
 	while(1)
 	{
-		usleep(25000);
+	usleep(25000);
 		// X3 Completar la lógica
 		// dat->jugador, por ejemplo, accede al identificador del jugador
 		// Leer posiciones
@@ -53,9 +53,11 @@ int main(int argc,char* argv[])
 
         // Decidir acción
         if (yEsfera > yJugador)
-            dat->accion = 1;//subir
+            //dat->accion = 1;//subir
+            dat->accion = -1;//subir
         else if (yEsfera < yJugador)
-            dat->accion = -1;//bajar
+            //dat->accion = -1;//bajar
+            dat->accion = 1;//subir
         else
             dat->accion = 0;//quieto
 	}

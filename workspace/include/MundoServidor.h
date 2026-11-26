@@ -2,8 +2,8 @@
 //
 //////////////////////////////////////////////////////////////////////
 
-#if !defined(AFX_MUNDO_H__9510340A_3D75_485F_93DC_302A43B8039A__INCLUDED_)
-#define AFX_MUNDO_H__9510340A_3D75_485F_93DC_302A43B8039A__INCLUDED_
+#if !defined(AFX_MUNDO_SERVIDOR_H__9510340A_3D75_485F_93DC_302A43B8039A__INCLUDED_)
+#define AFX_MUNDO_SERVIDOR_H__9510340A_3D75_485F_93DC_302A43B8039A__INCLUDED_
 
 #include <vector>
 #include "Plano.h"
@@ -16,6 +16,8 @@
 #include "Raqueta.h"
 
 #include "DatosMemCompartida.h"
+
+#include <pthread.h>
 
 class CMundo  
 {
@@ -39,10 +41,20 @@ public:
 	int puntos1;
 	int puntos2;
 	
+	/*	FIFO servidor-logger*/ //tuberia
 	int fd; //descriptor del fifo
 	
-	DatosMemCompartida* datos; //despues de hacer la proyeccion con este puntero
-								//apuntaremos al objeto de la misma clase proyectado
+	
+	/*	FIFO_2 servidor-cliente*/ //tuberia2
+	int fd_2; //descriptor del servidor-cliente
+	
+	/* FIFO_3 pero de forma de proceso independiente */
+	pthread_t thid1;
+	
+	int fd_3; //descriptor del fifo cliente servidor
+	
+	void RecibeComandosJugador();
+								
 };
 
-#endif // !defined(AFX_MUNDO_H__9510340A_3D75_485F_93DC_302A43B8039A__INCLUDED_)
+#endif // !defined(AFX_MUNDO_SERVIDOR_H__9510340A_3D75_485F_93DC_302A43B8039A__INCLUDED_)
