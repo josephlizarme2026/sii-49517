@@ -17,6 +17,8 @@
 
 #include "DatosMemCompartida.h"
 
+#include "Socket.h"
+
 class CMundo  
 {
 public:
@@ -44,12 +46,16 @@ public:
 	//como accedes a los datos de la memoria compartida, tendras que crearte un mecanismo, este caso 
 	//puntero de tipo a la clase que quiere acceder
 	DatosMemCompartida* datos; //despues de hacer la proyeccion con este puntero
-								//apuntaremos al objeto de la misma clase proyectado
-	/*	FIFO servidor-cliente*/ //tuberia2							
-	int fd_2; //descriptor del fifo_2	
+				   //apuntaremos al objeto de la misma clase proyectado
+
+/*	/*	FIFO servidor-cliente*/ //tuberia2							*/
+/*	int fd_2; //descriptor del fifo_2	*/
+/*	*/
+/*	/*	FIFO cliente-servidor*/ //tuberia3							*/
+/*	int fd_3; //descriptor del fifo_3*/
 	
-	/*	FIFO cliente-servidor*/ //tuberia3							
-	int fd_3; //descriptor del fifo_3
+	//Conexion Socket de cliente a servidor
+	Socket socketServidor;
 							
 								
 };

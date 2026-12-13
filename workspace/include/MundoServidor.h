@@ -19,6 +19,9 @@
 
 #include <pthread.h>
 
+#include "Socket.h"
+
+
 class CMundo  
 {
 public:
@@ -45,16 +48,23 @@ public:
 	int fd; //descriptor del fifo
 	
 	
-	/*	FIFO_2 servidor-cliente*/ //tuberia2
-	int fd_2; //descriptor del servidor-cliente
+/*	/*	FIFO_2 servidor-cliente*/ //tuberia2*/
+/*	int fd_2; //descriptor del servidor-cliente*/
 	
 	/* FIFO_3 pero de forma de proceso independiente */
-	pthread_t thid1;
+	pthread_t thid1; //punter a hilo
 	
-	int fd_3; //descriptor del fifo cliente servidor
+/*	int fd_3; //descriptor del fifo cliente servidor*/
 	
 	void RecibeComandosJugador();
-								
+	
+	Socket socketServidor;
+	//Socket socketCliente;
+	
+	std::vector<Socket> conexiones;
+   	std::vector<std::string> nombres;
+   	void GestionaConexiones();
+   	void RecibeComandosJugador(int indice);					
 };
 
 #endif // !defined(AFX_MUNDO_SERVIDOR_H__9510340A_3D75_485F_93DC_302A43B8039A__INCLUDED_)

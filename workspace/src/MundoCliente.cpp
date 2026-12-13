@@ -18,6 +18,8 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 
+#include "Socket.h"
+
 
 //#include <iostream>
 
@@ -33,11 +35,11 @@ CMundo::CMundo()
 	//MEMORIA COMPARTIDA BOT	
 	datos = NULL; //Siempre inicializas el puntero datos 
 	
-	//FIFO_2 servidor-ciente
-	fd_2 = -1;
-	
-	//FIFO_3 servidor-ciente
-	fd_3 = -1;	
+//	//FIFO_2 servidor-ciente
+//	fd_2 = -1;
+//	
+//	//FIFO_3 servidor-ciente
+//	fd_3 = -1;	
 	
 	Init();
 }
@@ -56,19 +58,23 @@ CMundo::~CMundo()
 	munmap(datos, sizeof(DatosMemCompartida));//deshaces la proyeccion
 	}
 	
-	//Cerrar la FIFO_2 servidor-ciente
-	if (fd_2 != -1)
-	{
-		close(fd_2);
-		//unlink("tuberia_2");
-	}
+//	//Cerrar la FIFO_2 servidor-ciente
+//	if (fd_2 != -1)
+//	{
+//		close(fd_2);
+//		//unlink("tuberia_2");
+//	}
+//	
+//	//Cerrar la FIFO_3 cliente-servidor
+//	if (fd_3 != -1)
+//	{
+//		close(fd_3);
+//		//unlink("tuberia_3");
+//	}	
 	
-	//Cerrar la FIFO_3 cliente-servidor
-	if (fd_3 != -1)
-	{
-		close(fd_3);
-		//unlink("tuberia_3");
-	}	
+	//Conexion Socket de cliente a servidor
+	socketServidor.Close();
+
 	
 }
 
@@ -186,20 +192,36 @@ void CMundo::OnTimer(int value)
 		OnKeyboardDown(0, 0, -1);
 	}
 
-//############################# READ FIFO 2 - RECIBIR COORDENADAS DE RAQUETAS Y ESFERAS ######################################
+////############################# READ FIFO 2 - RECIBIR COORDENADAS DE RAQUETAS Y ESFERAS ######################################
+//	char cad_2[200];
+//	int n = read(fd_2, cad_2, sizeof(cad_2)-1);
+//	sscanf(cad_2,"%f %f %f %f %f %f %f %f %f %f %d %d", &esfera.centro.x,&esfera.centro.y,
+//	&jugador1.x1,&jugador1.y1,&jugador1.x2,&jugador1.y2,
+//	&jugador2.x1,&jugador2.y1,&jugador2.x2,&jugador2.y2, &puntos1, &puntos2);
+	
+//############################# CONEXION SOCKET DE CLIENTE A SERVIDOR - RECIBIR COORDENADAS DE RAQUETAS Y ESFERAS ######################################	
+	//Despues de hacer conexion recibo datos
 	char cad_2[200];
-	int n = read(fd_2, cad_2, sizeof(cad_2)-1);
-	sscanf(cad_2,"%f %f %f %f %f %f %f %f %f %f %d %d", &esfera.centro.x,&esfera.centro.y,
-	&jugador1.x1,&jugador1.y1,&jugador1.x2,&jugador1.y2,
-	&jugador2.x1,&jugador2.y1,&jugador2.x2,&jugador2.y2, &puntos1, &puntos2);
-
+	int n = socketServidor.Receive(cad_2, sizeof(cad_2)-1);
+	
+	if (n > 0)
+	{
+	    cad_2[n] = '\0';
+	    sscanf(cad_2,"%f %f %f %f %f %f %f %f %f %f %d %d",
+		&esfera.centro.x,&esfera.centro.y,
+		&jugador1.x1,&jugador1.y1,
+		&jugador1.x2,&jugador1.y2,
+		&jugador2.x1,&jugador2.y1,
+		&jugador2.x2,&jugador2.y2,
+		&puntos1,&puntos2);
+	}
 
 }
 
 void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 {
 	
-	char cad_3[200]; //buffer FIFO3
+	char cad_3[200]; //buffer FIFO3 //ENVIO POR SOCKET
 	
 	//printf("Tecla pulsada: %c\n", key);
 	switch(key)
@@ -208,7 +230,8 @@ void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 	//Con el teclado le cambio la velocidad si quiero lo puedo hacer mas rapido o lento
 	case 's':jugador1.velocidad.y=-4;
 		sprintf(cad_3,"%c" , key); //FIFO3 
-		write(fd_3, cad_3, strlen(cad_3)); //FIFO3
+		//write(fd_3, cad_3, strlen(cad_3)); //FIFO3
+		socketServidor.Send(cad_3,strlen(cad_3)); //ENVIO POR SOCKET
 		
 		//	close(fd_3);
 		//	unlink("tuberia_3");
@@ -217,8 +240,8 @@ void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 		
 	case 'w':jugador1.velocidad.y=4;
 		sprintf(cad_3,"%c" , key); //FIFO3 
-		write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
-		
+		//write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
+		socketServidor.Send(cad_3,strlen(cad_3)); //ENVIO POR SOCKET
 		//	close(fd_3);
 		//	unlink("tuberia_3");
 		
@@ -226,8 +249,8 @@ void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 		
 	case 'l':jugador2.velocidad.y=-4;
 		sprintf(cad_3,"%c" , key); //FIFO3 
-		write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
-		
+		//write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
+		socketServidor.Send(cad_3,strlen(cad_3)); //ENVIO POR SOCKET
 		//	close(fd_3);
 		//	unlink("tuberia_3");
 		
@@ -235,8 +258,8 @@ void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 		
 	case 'o':jugador2.velocidad.y=4;
 		sprintf(cad_3,"%c" , key); //FIFO3 
-		write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
-		
+		//write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
+		socketServidor.Send(cad_3,strlen(cad_3)); //ENVIO POR SOCKET
 		//	close(fd_3);
 		//	unlink("tuberia_3");
 		
@@ -247,7 +270,8 @@ void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
     		unsigned char caracter_test_1='t';
 		jugador2.velocidad.y=-4;
 		sprintf(cad_3,"%c" , caracter_test_1); //FIFO3 
-		write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
+		//write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
+		socketServidor.Send(cad_3,strlen(cad_3));
 		//printf(cad_3,"%c" , caracter_test_1);
 	}
     		
@@ -255,7 +279,8 @@ void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
     		unsigned char caracter_test_1='u';
 		jugador2.velocidad.y=4;
 		sprintf(cad_3,"%c" , caracter_test_1); //FIFO3 
-		write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
+		//write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
+		socketServidor.Send(cad_3,strlen(cad_3));
 		//printf(cad_3,"%c" , caracter_test_1);
 	}
 }
@@ -333,35 +358,52 @@ void CMundo::Init()
 	datos->accion = 0;
 	
 	
-//############################# OPEN FIFO 2 MODO LECTURA - RECEPCION COORDENADAS DE ESFERA Y JUGADORES ######################################
-	fd_2 = open("tuberia_2", O_RDONLY);
+////############################# OPEN FIFO 2 MODO LECTURA - RECEPCION COORDENADAS DE ESFERA Y JUGADORES ######################################
+//	fd_2 = open("tuberia_2", O_RDONLY);
 
-	if (fd_2 == -1)
+//	if (fd_2 == -1)
+//	{
+//	perror("Error al abrir la FIFO_2");
+//	exit(1);
+//	}
+//	
+////############################# CREACION FIFO 3 MODO ESCRITURA - ENVIO DE TECLAS PULSADAS POR JUGADOR O BOT######################################	
+//	char buffer_3[1024];
+
+//	// borrar FIFO 3 por si existiera previamente
+//	unlink("tuberia_3");
+
+//	/* crear el FIFO 3 */
+//	if (mkfifo("tuberia_3", 0666)<0) {
+//	perror("No puede crearse el FIFO_3");
+//	exit(1);
+//	}
+
+//	/* Abrir el FIFO 3 */
+//	fd_3 = open("tuberia_3", O_WRONLY);
+
+//	if (fd_3 < 0) {
+//	perror("No puede abrirse el FIFO_3");
+//	unlink("tuberia_3");
+//	exit(1);
+//	}
+
+//############################# CONEXION SOCKET DE CLIENTE CON SERVIDOR - RECEPCION COORDENADAS DE ESFERA Y JUGADORES Y ENVIO DE TECLAS ######################################
+	//Hago conexion
+	if (socketServidor.Connect((char*)"127.0.0.1",5000) < 0)
 	{
-	perror("Error al abrir la FIFO_2");
-	exit(1);
+	    printf("Error al conectar con el servidor\n");
+	    exit(1);
 	}
+
+	printf("Cliente conectado al servidor\n");
 	
-//############################# CREACION FIFO 3 MODO ESCRITURA - ENVIO DE TECLAS PULSADAS POR JUGADOR O BOT######################################	
-	char buffer_3[1024];
-
-	// borrar FIFO 3 por si existiera previamente
-	unlink("tuberia_3");
-
-	/* crear el FIFO 3 */
-	if (mkfifo("tuberia_3", 0666)<0) {
-	perror("No puede crearse el FIFO_3");
-	exit(1);
-	}
-
-	/* Abrir el FIFO 3 */
-	fd_3 = open("tuberia_3", O_WRONLY);
-
-	if (fd_3 < 0) {
-	perror("No puede abrirse el FIFO_3");
-	unlink("tuberia_3");
-	exit(1);
-	}
+	//ENVIO NOMBRE CLIENTE
+	char cad_4[100]="cliente1";
+	
+	socketServidor.Send(cad_4,strlen(cad_4));
+	
+	
 	
 	
 }

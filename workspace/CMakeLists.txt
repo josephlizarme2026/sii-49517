@@ -4,11 +4,11 @@ PROJECT (TENIS)
 INCLUDE_DIRECTORIES(${PROJECT_SOURCE_DIR}/include)
 
 SET(COMMON_SRCS
-    src/Esfera.cpp
-    src/Plano.cpp
-    src/Raqueta.cpp
-    src/Vector2D.cpp
-
+	src/Esfera.cpp
+	src/Plano.cpp
+	src/Raqueta.cpp
+	src/Vector2D.cpp
+	src/Socket.cpp
 )
 
 # Ejecutable del juego

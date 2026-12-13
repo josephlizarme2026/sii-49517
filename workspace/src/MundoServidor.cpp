@@ -31,9 +31,9 @@ CMundo::CMundo()
 {
 	fd = -1;//FIFO servidor-logger
 	
-	fd_2 = -1;//FIFO servidor-cliente
-	
-	fd_3 = -1;//FIFO servidor-cliente
+//	fd_2 = -1;//FIFO servidor-cliente
+//	
+//	fd_3 = -1;//FIFO servidor-cliente
 	
 	Init();
 }
@@ -52,21 +52,23 @@ CMundo::~CMundo()
 //	munmap(datos, sizeof(DatosMemCompartida));//deshaces la proyeccion
 //	}
 
-	// Cerrar la FIFO servidor-logger
-	if (fd_2 != -1)
-	{
-	close(fd_2);
-	unlink("tuberia_2");
-	}
-	
-	// Cerrar la FIFO cliente-servidor
-	if (fd_3 != -1)
-	{
-	close(fd_3);
-	unlink("tuberia_3");
-	}
-	
+//	// Cerrar la FIFO cliente-servidor
+//	if (fd_2 != -1)
+//	{
+//	close(fd_2);
+//	unlink("tuberia_2");
+//	}
+//	
+//	// Cerrar la FIFO cliente-servidor
+//	if (fd_3 != -1)
+//	{
+//	close(fd_3);
+//	unlink("tuberia_3");
+//	}
 
+	//socket
+	socketCliente.Close();
+	socketServidor.Close();
 }
 
 void CMundo::InitGL()
@@ -236,13 +238,21 @@ void CMundo::OnTimer(int value)
 	}
 		
 
-// Enviar el mensaje posicion del servidor al cliente por FIFO2
+//// Enviar el mensaje posicion del servidor al cliente por FIFO2
+//	char cad_2[200];
+//	sprintf(cad_2,"%f %f %f %f %f %f %f %f %f %f %d %d", esfera.centro.x,esfera.centro.y,
+//	jugador1.x1,jugador1.y1,jugador1.x2,jugador1.y2
+//	,jugador2.x1,jugador2.y1,jugador2.x2,jugador2.y2
+//	, puntos1, puntos2);
+//	write(fd_2, cad_2, strlen(cad_2));	
+	
+	// Enviar el mensaje posicion del servidor al cliente por socket
 	char cad_2[200];
 	sprintf(cad_2,"%f %f %f %f %f %f %f %f %f %f %d %d", esfera.centro.x,esfera.centro.y,
 	jugador1.x1,jugador1.y1,jugador1.x2,jugador1.y2
 	,jugador2.x1,jugador2.y1,jugador2.x2,jugador2.y2
 	, puntos1, puntos2);
-	write(fd_2, cad_2, strlen(cad_2));	
+	socketCliente.Send(cad_2,strlen(cad_2));	
 
 }
 
@@ -304,51 +314,105 @@ void CMundo::Init()
 	exit(1);
 	}
 
-//############################# OPEN FIFO 2 MODO ESCRITURA - ENVIO DE COORDENADAS DE ESFERA Y JUGADORES ######################################
-	/* Abrir el FIFO 2 */
-	fd_2 = open("tuberia_2", O_WRONLY);
+////############################# OPEN FIFO 2 MODO ESCRITURA - ENVIO DE COORDENADAS DE ESFERA Y JUGADORES ######################################
+//	/* Abrir el FIFO 2 */
+//	fd_2 = open("tuberia_2", O_WRONLY);
 
-	if (fd_2 < 0) {
-	perror("No puede abrirse el FIFO_2");
-	unlink("tuberia_2");
-	exit(1);
-	}
+//	if (fd_2 < 0) {
+//	perror("No puede abrirse el FIFO_2");
+//	unlink("tuberia_2");
+//	exit(1);
+//	}
+//	
+////############################# OPEN FIFO 3 MODO LECTURA - RECEPCION DE TECLAS PULSADAS POR JUGADOR O BOT ######################################
+//	/* Abrir el FIFO 3 */
+//	fd_3 = open("tuberia_3", O_RDONLY);
+//	if (fd_3 == -1)
+//	{
+//	perror("Error al abrir la FIFO_3");
+//	exit(1);
+//	}
+//	
+//	/* Crear nuevo proceso */
+//	pthread_create(&thid1, NULL, hilo_comandos, this);
+
+////############################# CREAR SOCKET SERVIDOR - ENVIO DE COORDENADAS DE ESFERA Y JUGADORES ######################################
 	
-//############################# OPEN FIFO 3 MODO LECTURA - RECEPCION DE TECLAS PULSADAS POR JUGADOR O BOT ######################################
-	/* Abrir el FIFO 3 */
-	fd_3 = open("tuberia_3", O_RDONLY);
-	if (fd_3 == -1)
+	//CREAR SOCKET SERVIDOR
+	if (socketServidor.InitServer((char*)"127.0.0.1",5000) < 0)
 	{
-	perror("Error al abrir la FIFO_3");
-	exit(1);
+	    printf("Error al iniciar el servidor socket\n");
+	    exit(1);
 	}
+	// ESPERAR CONEXION DEL CLIENTE
+	socketCliente = socketServidor.Accept(); //DEVUELVE EL SOCKET CONEXION CON CLIENTE EN SOCKET CLIENTE
+	printf("Cliente conectado correctamente\n");
 	
-	/* Crear nuevo proceso */
-	pthread_create(&thid1, NULL, hilo_comandos, this);
+	// RECIBIR NOMBRE CLIENTE
+	char cad_4[100]="\0";
+	//int n = socketCliente.Receive(cad_4,sizeof(cad_4)-1);
+	int n = socketCliente.Receive(cad_4,sizeof(cad_4));
+	//int n = socketCliente.Receive(cad_4,100);
+//	if (n > 0) {
+//    	cad_4[n] = '\0';
+//    	printf("%s\n", cad_4);
+//	}
 	
+	printf(" %s conectado correctamente\n", cad_4);
+	
+	// CREAR HILO PARA RECIBIR COMANDOS
+	pthread_create(&thid1,NULL,hilo_comandos,this);// EL NUEVO HILO SE RECIBEN LAS TECLAS PARA QUE NO SEA BLOQUEANTE
 }
 
 void CMundo::RecibeComandosJugador()
 {
      while (1) {
-    	usleep(10);
-	char cad_3[100];
-	read(fd_3, cad_3, sizeof(cad_3));
-	unsigned char key;
-	sscanf(cad_3,"%c",&key);
-	//printf("%c" , key);
-	//JUGADOR
-	if(key=='s')jugador1.velocidad.y=-4;
-	if(key=='w')jugador1.velocidad.y=4;
-	if(key=='l')jugador2.velocidad.y=-4;
-	if(key=='o')jugador2.velocidad.y=4;
-        //BOT
-	if(key=='t')jugador2.velocidad.y=-4;
-	if(key=='u')jugador2.velocidad.y=4;
-            
-      }
-}
+// Recepcion de datos por fifo3 
+//    	usleep(10);
+//	char cad_3[100];
+//	read(fd_3, cad_3, sizeof(cad_3));
+//	unsigned char key;
+//	sscanf(cad_3,"%c",&key);
+//	//printf("%c" , key);
+//	//JUGADOR
+//	if(key=='s')jugador1.velocidad.y=-4;
+//	if(key=='w')jugador1.velocidad.y=4;
+//	if(key=='l')jugador2.velocidad.y=-4;
+//	if(key=='o')jugador2.velocidad.y=4;
+//        //BOT
+//	if(key=='t')jugador2.velocidad.y=-4;
+//	if(key=='u')jugador2.velocidad.y=4;
 
+	// Recepcion de datos por socket
+	char cad_3[200];
+	int n = socketCliente.Receive(cad_3,sizeof(cad_3));
+	if (n <= 0)
+	{
+	    printf("Cliente desconectado\n");
+	    break;
+	}
+
+	for (int i = 0; i < n; i++)
+	{
+	    unsigned char key = cad_3[i];
+	    // JUGADOR 1
+	    if(key=='s')
+		jugador1.velocidad.y=-4;
+	    if(key=='w')
+		jugador1.velocidad.y=4;
+	    // JUGADOR 2
+	    if(key=='l')
+		jugador2.velocidad.y=-4;
+	    if(key=='o')
+		jugador2.velocidad.y=4;
+	    // BOT
+	    if(key=='t')
+		jugador2.velocidad.y=-4;
+	    if(key=='u')
+		jugador2.velocidad.y=4;          
+	}		
+	}
+}
 
 void* hilo_comandos(void* d)
 {
