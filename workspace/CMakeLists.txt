@@ -33,5 +33,9 @@ ADD_EXECUTABLE(servidor src/servidor.cpp src/MundoServidor.cpp ${COMMON_SRCS})
 TARGET_LINK_LIBRARIES(servidor glut GL GLU)
 
 # Ejecutable del cliente (con su propio MundoCliente.cpp y librerías gráficas)
-ADD_EXECUTABLE(cliente src/cliente.cpp src/MundoCliente.cpp ${COMMON_SRCS})
-TARGET_LINK_LIBRARIES(cliente glut GL GLU)
+ADD_EXECUTABLE(cliente1 src/cliente1.cpp src/MundoCliente1.cpp ${COMMON_SRCS})
+TARGET_LINK_LIBRARIES(cliente1 glut GL GLU)
+
+# Ejecutable del cliente (con su propio MundoCliente.cpp y librerías gráficas)
+ADD_EXECUTABLE(cliente2 src/cliente2.cpp src/MundoCliente2.cpp ${COMMON_SRCS})
+TARGET_LINK_LIBRARIES(cliente2 glut GL GLU)

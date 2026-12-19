@@ -228,7 +228,9 @@ void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 	{
 	//jugador
 	//Con el teclado le cambio la velocidad si quiero lo puedo hacer mas rapido o lento
-	case 's':jugador1.velocidad.y=-4;
+	//Cliente 1
+	case 's':
+		//jugador1.velocidad.y=-4;
 		sprintf(cad_3,"%c" , key); //FIFO3 
 		//write(fd_3, cad_3, strlen(cad_3)); //FIFO3
 		socketServidor.Send(cad_3,strlen(cad_3)); //ENVIO POR SOCKET
@@ -238,7 +240,19 @@ void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 
 		break;
 		
-	case 'w':jugador1.velocidad.y=4;
+	case 'w':
+		//jugador1.velocidad.y=4;
+		sprintf(cad_3,"%c" , key); //FIFO3 
+		//write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
+		socketServidor.Send(cad_3,strlen(cad_3)); //ENVIO POR SOCKET
+		//	close(fd_3);
+		//	unlink("tuberia_3");
+		
+		break;
+	//Cliente2
+		
+	case 'l':
+		//jugador2.velocidad.y=-4;
 		sprintf(cad_3,"%c" , key); //FIFO3 
 		//write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
 		socketServidor.Send(cad_3,strlen(cad_3)); //ENVIO POR SOCKET
@@ -247,16 +261,8 @@ void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 		
 		break;
 		
-	case 'l':jugador2.velocidad.y=-4;
-		sprintf(cad_3,"%c" , key); //FIFO3 
-		//write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
-		socketServidor.Send(cad_3,strlen(cad_3)); //ENVIO POR SOCKET
-		//	close(fd_3);
-		//	unlink("tuberia_3");
-		
-		break;
-		
-	case 'o':jugador2.velocidad.y=4;
+	case 'o':
+		//jugador2.velocidad.y=4;
 		sprintf(cad_3,"%c" , key); //FIFO3 
 		//write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
 		socketServidor.Send(cad_3,strlen(cad_3)); //ENVIO POR SOCKET
@@ -268,7 +274,7 @@ void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
 	//bot	
     	if (y == 1){
     		unsigned char caracter_test_1='t';
-		jugador2.velocidad.y=-4;
+		//jugador2.velocidad.y=-4;
 		sprintf(cad_3,"%c" , caracter_test_1); //FIFO3 
 		//write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
 		socketServidor.Send(cad_3,strlen(cad_3));
@@ -277,7 +283,7 @@ void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
     		
     	if (y ==-1){
     		unsigned char caracter_test_1='u';
-		jugador2.velocidad.y=4;
+		//jugador2.velocidad.y=4;
 		sprintf(cad_3,"%c" , caracter_test_1); //FIFO3 
 		//write(fd_3, cad_3, strlen(cad_3)); //FIFO3 
 		socketServidor.Send(cad_3,strlen(cad_3));

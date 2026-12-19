@@ -19,13 +19,15 @@
 #include <sys/stat.h>
 
 
-//#include <iostream>
+#include <iostream>
 
+using namespace std;
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
 //////////////////////////////////////////////////////////////////////
 
 void* hilo_comandos(void* );
+//void* CMundo::RecibeComandosJugador(void* arg);
 
 CMundo::CMundo()
 {
@@ -67,8 +69,16 @@ CMundo::~CMundo()
 //	}
 
 	//socket
-	socketCliente.Close();
+	//socketCliente.Close();
 	socketServidor.Close();
+	for (int i = 0; i < 2; i++)
+    	{
+		if (jugadorConectado[i])
+		{
+		conexiones[i].Close();
+		}
+    	}
+	
 }
 
 void CMundo::InitGL()
@@ -249,11 +259,19 @@ void CMundo::OnTimer(int value)
 	// Enviar el mensaje posicion del servidor al cliente por socket
 	char cad_2[200];
 	sprintf(cad_2,"%f %f %f %f %f %f %f %f %f %f %d %d", esfera.centro.x,esfera.centro.y,
-	jugador1.x1,jugador1.y1,jugador1.x2,jugador1.y2
-	,jugador2.x1,jugador2.y1,jugador2.x2,jugador2.y2
-	, puntos1, puntos2);
-	socketCliente.Send(cad_2,strlen(cad_2));	
-
+	jugador1.x1,jugador1.y1,jugador1.x2,jugador1.y2,jugador2.x1,jugador2.y1,jugador2.x2,
+	jugador2.y2, puntos1, puntos2);
+	//socketCliente.Send(cad_2,strlen(cad_2));	
+	
+	// Recorrer los dos posibles clientes
+	for (int i = 0; i < 2; i++)
+	{
+	    if (jugadorConectado[i])
+	    {
+		conexiones[i].Send(cad_2, strlen(cad_2));
+	    }
+	}
+	
 }
 
 void CMundo::OnKeyboardDown(unsigned char key, int x, int y)
@@ -337,6 +355,14 @@ void CMundo::Init()
 //	pthread_create(&thid1, NULL, hilo_comandos, this);
 
 ////############################# CREAR SOCKET SERVIDOR - ENVIO DE COORDENADAS DE ESFERA Y JUGADORES ######################################
+		
+	// Reservamos dos posiciones para los jugadores
+    	conexiones.resize(2);
+    	nombres.resize(2);
+
+    	jugadorConectado[0] = false;
+    	jugadorConectado[1] = false;
+	
 	
 	//CREAR SOCKET SERVIDOR
 	if (socketServidor.InitServer((char*)"127.0.0.1",5000) < 0)
@@ -344,78 +370,184 @@ void CMundo::Init()
 	    printf("Error al iniciar el servidor socket\n");
 	    exit(1);
 	}
-	// ESPERAR CONEXION DEL CLIENTE
-	socketCliente = socketServidor.Accept(); //DEVUELVE EL SOCKET CONEXION CON CLIENTE EN SOCKET CLIENTE
-	printf("Cliente conectado correctamente\n");
-	
-	// RECIBIR NOMBRE CLIENTE
-	char cad_4[100]="\0";
-	//int n = socketCliente.Receive(cad_4,sizeof(cad_4)-1);
-	int n = socketCliente.Receive(cad_4,sizeof(cad_4));
-	//int n = socketCliente.Receive(cad_4,100);
-//	if (n > 0) {
-//    	cad_4[n] = '\0';
-//    	printf("%s\n", cad_4);
-//	}
-	
-	printf(" %s conectado correctamente\n", cad_4);
-	
-	// CREAR HILO PARA RECIBIR COMANDOS
-	pthread_create(&thid1,NULL,hilo_comandos,this);// EL NUEVO HILO SE RECIBEN LAS TECLAS PARA QUE NO SEA BLOQUEANTE
-}
 
-void CMundo::RecibeComandosJugador()
-{
-     while (1) {
-// Recepcion de datos por fifo3 
-//    	usleep(10);
-//	char cad_3[100];
-//	read(fd_3, cad_3, sizeof(cad_3));
-//	unsigned char key;
-//	sscanf(cad_3,"%c",&key);
-//	//printf("%c" , key);
-//	//JUGADOR
-//	if(key=='s')jugador1.velocidad.y=-4;
-//	if(key=='w')jugador1.velocidad.y=4;
-//	if(key=='l')jugador2.velocidad.y=-4;
-//	if(key=='o')jugador2.velocidad.y=4;
-//        //BOT
-//	if(key=='t')jugador2.velocidad.y=-4;
-//	if(key=='u')jugador2.velocidad.y=4;
+	// Crear el hilo que gestionará las conexiones
+	pthread_t hilo_1;
 
-	// Recepcion de datos por socket
-	char cad_3[200];
-	int n = socketCliente.Receive(cad_3,sizeof(cad_3));
-	if (n <= 0)
+	int resultado = pthread_create(&hilo_1,NULL,hilo_conexiones,(void*)this);
+
+	if (resultado == 0)
 	{
-	    printf("Cliente desconectado\n");
-	    break;
+	    pthread_detach(hilo_1);
 	}
-
-	for (int i = 0; i < n; i++)
+	else
 	{
-	    unsigned char key = cad_3[i];
-	    // JUGADOR 1
-	    if(key=='s')
-		jugador1.velocidad.y=-4;
-	    if(key=='w')
-		jugador1.velocidad.y=4;
-	    // JUGADOR 2
-	    if(key=='l')
-		jugador2.velocidad.y=-4;
-	    if(key=='o')
-		jugador2.velocidad.y=4;
-	    // BOT
-	    if(key=='t')
-		jugador2.velocidad.y=-4;
-	    if(key=='u')
-		jugador2.velocidad.y=4;          
-	}		
+	    cout << "Error creando el hilo de conexiones" << endl;
 	}
 }
 
-void* hilo_comandos(void* d)
+// Gestiona las conexiones entrantes
+void CMundo::GestionaConexiones()
 {
-      CMundo* p=(CMundo*) d;
-      p->RecibeComandosJugador();
+    while (1)
+    {
+        cout << "Esperando conexiones..." << endl;
+
+        // Aceptamos un nuevo cliente
+        Socket nuevoCliente = socketServidor.Accept();
+
+        // Buscamos una posición libre
+        int indice = -1;
+
+        for (int i = 0; i < 2; i++)
+        {
+            if (!jugadorConectado[i])
+            {
+                indice = i;
+                break;
+            }
+        }
+
+        // Si no hay posiciones libres, rechazamos el cliente
+        if (indice == -1)
+        {
+            cout << "Servidor completo" << endl;
+            nuevoCliente.Close();
+            continue;
+        }
+
+        // Guardamos el socket del jugador
+        conexiones[indice] = nuevoCliente;
+
+        jugadorConectado[indice] = true;
+
+        cout << "Jugador conectado en posicion "<< indice << endl;
+
+        // Recibimos el nombre del jugador
+        char nombre[100] = { 0 };
+
+        int bytes = conexiones[indice].Receive(nombre, sizeof(nombre) - 1);
+
+        if (bytes <= 0)
+        {
+		cout << "Error recibiendo el nombre del cliente" << endl;
+		conexiones[indice].Close();
+		jugadorConectado[indice] = false;
+		continue;
+        }
+
+        nombre[bytes] = '\0';
+        nombres[indice] = nombre;
+
+        cout << "Se ha conectado: " << nombres[indice] << endl;
+
+        // Preparamos los datos para el hilo
+        DatosHilo* datos = new DatosHilo;
+
+        datos->mundo = this;
+        datos->indice = indice;
+
+        // Creamos el hilo del jugador
+        pthread_t nuevoHilo;
+
+        int resultado = pthread_create(&nuevoHilo,NULL,RecibeComandosJugador,(void*)datos);
+
+        if (resultado == 0)
+        {
+		pthread_detach(nuevoHilo);
+		hilosClientes.push_back(nuevoHilo);
+		cout << "Hilo del jugador creado" << endl;
+        }
+        else
+        {
+            cout << "Error creando el hilo" << endl;
+
+            delete datos;
+
+            conexiones[indice].Close();
+            jugadorConectado[indice] = false;
+        }
+    }
 }
+
+void* CMundo::RecibeComandosJugador(void* arg)
+{   
+	DatosHilo* datos = (DatosHilo*)arg;//Dandole formato al argumentoy creando puntero aux para acceder a los datos
+
+	CMundo* mundo = datos->mundo;//Creando puntero aux para copiar el objeto mundo pasado por argumento
+	int indice = datos->indice;//variable aux para copiar el indice pasado como arguento
+
+	delete datos;
+
+	char comando[100];
+    
+	while (1) 
+	{
+		memset(comando, 0, sizeof(comando));//transformar comando a string
+
+		int bytes = mundo->conexiones[indice].Receive(comando,sizeof(comando));
+
+		if (bytes <= 0)
+		{
+		    cout << "Jugador desconectado: "<< mundo->nombres[indice] << endl;
+		    mundo->conexiones[indice].Close();
+		    mundo->jugadorConectado[indice] = false;
+
+		    break;
+		}
+
+		cout << "Comando recibido del jugador " << indice << ": " << comando << endl;
+
+		//Interpretar teclas recibidas
+		//for (int i = 0; i < n; i++)
+		for (int i = 0; i < bytes; i++)
+		{
+			//		    unsigned char key = cad_3[i];
+			unsigned char key = comando[i];
+			if (indice == 0)
+			{
+				// JUGADOR 1 = cliente 1
+				if(key=='s')
+				mundo->jugador1.velocidad.y=-4;
+				if(key=='w')
+				mundo->jugador1.velocidad.y=4;
+			}
+			else if (indice == 1)
+			{
+				// JUGADOR 2 = cliente2
+				if(key=='l')
+				mundo->jugador2.velocidad.y=-4;
+				if(key=='o')
+				mundo->jugador2.velocidad.y=4;
+			}
+			
+			// BOT
+			if(key=='t')
+			mundo->jugador2.velocidad.y=-4;
+			if(key=='u')
+			mundo->jugador2.velocidad.y=4;          
+		}		
+	}
+	return NULL;
+}
+
+
+// Hilo que gestiona las conexiones
+void* hilo_conexiones(void* d)
+{
+    CMundo* p = (CMundo*)d;
+
+    p->GestionaConexiones();
+
+    return NULL;
+}
+
+
+//// Hilo que gestiona las conexiones
+//void* hilo_comandos(void* d)
+//{
+//      CMundo* p=(CMundo*) d;
+//      
+//      p->RecibeComandosJugador();
+//      
+//}

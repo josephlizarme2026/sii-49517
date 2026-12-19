@@ -21,6 +21,7 @@
 
 #include "Socket.h"
 
+#include <string>
 
 class CMundo  
 {
@@ -56,15 +57,34 @@ public:
 	
 /*	int fd_3; //descriptor del fifo cliente servidor*/
 	
-	void RecibeComandosJugador();
+	//void RecibeComandosJugador();
 	
+	//###########################SOCKETS#########################################
+	
+	// Socket que escucha las conexiones
 	Socket socketServidor;
 	//Socket socketCliente;
 	
-	std::vector<Socket> conexiones;
-   	std::vector<std::string> nombres;
-   	void GestionaConexiones();
-   	void RecibeComandosJugador(int indice);					
+	std::vector<Socket> conexiones;//conexiones de los clientes 
+   	std::vector<std::string> nombres;//nombres de los clientes
+   	std::vector<pthread_t> hilosClientes; //hilos de los clientes
+   	
+   	void GestionaConexiones(); //crea los hilos para los clientes y cada cliente llamara a recibeComandos Jugador 
+   	
+   	static void* RecibeComandosJugador(void* arg);//funcion a llamar en cada elemento del vector hilosClientes para recibir teclas
+   			
+    	bool jugadorConectado[2] = { false, false };//Nos indicar que los sockets del vector conexiones estan disponibles o no, ocupada o libre
+   			
+    	// Recibe comandos necesita el indice del socket pero claro el argumento del hilo necesito el puntero this
+    	// la idea es pasarselo como un struct que contendra el objeto y tambien el indice
+    	struct DatosHilo
+    	{
+        CMundo* mundo;
+        int indice;
+    	};		
+    		
 };
+
+void* hilo_conexiones(void* d);//Este hilo es independiente y llamara a gestiona conexiones.
 
 #endif // !defined(AFX_MUNDO_SERVIDOR_H__9510340A_3D75_485F_93DC_302A43B8039A__INCLUDED_)
